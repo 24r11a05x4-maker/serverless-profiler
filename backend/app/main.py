@@ -24,6 +24,7 @@ from app.core.config import get_env_settings
 from app.database import Base, SessionLocal, engine
 from app.database.seed import seed_initial_data
 from app.middleware.monitoring import RequestMonitoringMiddleware
+from app.providers import check_aws_connection
 
 env_settings = get_env_settings()
 
@@ -83,9 +84,11 @@ def root():
 
 @app.get("/api/health")
 def health_check():
+    aws_status = check_aws_connection(env_settings)
     return {
         "status": "ok",
         "phase": "phase-2-smartcart-monitoring",
         "provider_mode": env_settings.provider_mode,
-        "aws_connected": False,
+        "aws_connected": aws_status["connected"],
+        "aws_region": env_settings.aws_region,
     }

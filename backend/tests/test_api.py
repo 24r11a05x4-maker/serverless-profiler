@@ -38,8 +38,8 @@ def test_health_and_overview(client: TestClient):
     assert res.status_code == 200
     body = res.json()
     assert body["status"] == "ok"
-    assert body["aws_connected"] is False
-    assert body["provider_mode"] == "local"
+    assert isinstance(body["aws_connected"], bool)
+    assert body["provider_mode"] in {"local", "aws"}
 
     ov = client.get("/api/overview")
     assert ov.status_code == 200

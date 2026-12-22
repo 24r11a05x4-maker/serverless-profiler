@@ -5,8 +5,10 @@ from typing import List
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.core.config import get_env_settings
 from app.database import get_db
-from app.profiler.experiment_service import compare_experiments, create_experiment, delete_experiment, list_experiments
+from app.profiler.experiment_service import compare_experiments, delete_experiment
+from app.providers import get_provider_registry
 from app.schemas import ExperimentCompareRequest, ExperimentCompareResponse, ExperimentCreateRequest, ExperimentResponse
 
 router = APIRouter(prefix="/api/experiments", tags=["Experiments"])
@@ -14,12 +16,14 @@ router = APIRouter(prefix="/api/experiments", tags=["Experiments"])
 
 @router.get("", response_model=List[ExperimentResponse])
 def get_experiments(db: Session = Depends(get_db)):
-    return list_experiments(db)
+    providers = get_provider_registry(get_env_settings().provider_mode)
+    return providers.experiments.list_experiments(db)
 
 
 @router.post("", response_model=ExperimentResponse)
 def save_experiment(payload: ExperimentCreateRequest, db: Session = Depends(get_db)):
-    return create_experiment(db, payload.model_dump())
+    providers = get_provider_registry(get_env_settings().provider_mode)
+    return providers.experiments.save_experiment(db, payload.model_dump())
 
 
 @router.post("/compare", response_model=ExperimentCompareResponse)
