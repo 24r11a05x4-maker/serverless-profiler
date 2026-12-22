@@ -1,0 +1,32 @@
+# Dependencies & Virtual Environments
+node_modules/
+.venv/
+venv/
+env/
+
+# Python caches & test artifacts
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment variables & secrets
+.env
+.env.local
+.env.*.local
+
+# Build outputs
+dist/
+build/
+frontend/dist/
+
+# Local SQLite databases & temporary files
+*.db
+*.sqlite
+*.sqlite3
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
