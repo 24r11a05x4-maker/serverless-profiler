@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { api, setStoredToken } from "../../services/api";
+import { formatINR } from "../../utils/formatters";
 import type {
   StoreCart,
   StoreOrder,
@@ -586,10 +587,10 @@ export const SmartCartStorePage: React.FC<SmartCartStorePageProps> = ({
 
                   <div className="flex items-center justify-between pt-3 border-t border-slate-100">
                     <div>
-                      <div className="font-mono text-base font-extrabold text-slate-900">
-                        ${product.price_usd.toFixed(2)}
+                      <div className="font-sans text-base font-extrabold text-slate-900">
+                        {formatINR(product.price_usd)}
                       </div>
-                      <div className="text-[11px] text-slate-500">
+                      <div className="text-[11px] text-emerald-700 font-medium">
                         {product.stock > 0 ? `${product.stock} in stock` : "Out of stock"}
                       </div>
                     </div>
@@ -638,8 +639,8 @@ export const SmartCartStorePage: React.FC<SmartCartStorePageProps> = ({
                   </p>
                 </div>
                 <div className="flex items-center justify-between pt-2">
-                  <span className="font-mono text-2xl font-extrabold text-slate-900">
-                    ${detailProduct.price_usd.toFixed(2)}
+                  <span className="font-sans text-2xl font-extrabold text-slate-900">
+                    {formatINR(detailProduct.price_usd)}
                   </span>
                   <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
                     {detailProduct.stock} available
@@ -668,10 +669,10 @@ export const SmartCartStorePage: React.FC<SmartCartStorePageProps> = ({
       {/* Slide-over Drawers */}
       {drawer !== "none" && (
         <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/50 backdrop-blur-sm">
-          <div className="w-full max-w-md bg-white border-l border-slate-200 h-full flex flex-col shadow-2xl">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
-              <h2 className="text-base font-bold text-slate-900">
-                {drawer === "cart" && `Shopping Cart (${cart.item_count})`}
+          <div className={`w-full ${drawer === "cart" ? "max-w-lg" : "max-w-md"} bg-white border-l border-slate-200 h-full flex flex-col shadow-2xl`}>
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white">
+              <h2 className="text-lg font-bold text-[#0F1111]">
+                {drawer === "cart" && `Shopping Cart`}
                 {drawer === "wishlist" && `Saved Wishlist (${wishlist.length})`}
                 {drawer === "orders" && "Your Order History"}
                 {drawer === "checkout" && "SmartCart Checkout"}
@@ -685,83 +686,180 @@ export const SmartCartStorePage: React.FC<SmartCartStorePageProps> = ({
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+            <div className={`flex-1 overflow-y-auto ${drawer === "cart" ? "bg-[#EAEDED] p-4" : "p-6"} space-y-4`}>
               {drawer === "cart" && (
                 <>
                   {cart.items.length === 0 ? (
-                    <div className="text-center py-12 text-sm text-slate-500">
-                      Your cart is empty. Add items from SmartCart!
+                    <div className="rounded-lg bg-white p-8 text-center shadow-sm border border-slate-200 space-y-2">
+                      <ShoppingCart className="mx-auto h-10 w-10 text-slate-300" />
+                      <div className="text-base font-bold text-[#0F1111]">
+                        Your SmartCart Basket is empty
+                      </div>
+                      <p className="text-xs text-[#565959]">
+                        Explore products with Indian pricing and free delivery on orders over {formatINR(150)}.
+                      </p>
                     </div>
                   ) : (
                     <>
-                      <div className="space-y-3">
-                        {cart.items.map((item) => (
-                          <div
-                            key={item.id}
-                            className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 flex items-center justify-between gap-3"
-                          >
-                            <div className="min-w-0">
-                              <div className="text-xs font-bold text-slate-900 truncate">
-                                {item.product.name}
-                              </div>
-                              <div className="text-xs font-mono font-semibold text-indigo-600">
-                                ${item.product.price_usd.toFixed(2)}
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                onClick={() => handleUpdateQty(item.id, item.quantity - 1)}
-                                className="h-7 w-7 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700"
-                              >
-                                -
-                              </button>
-                              <span className="w-6 text-center font-mono text-xs font-semibold">
-                                {item.quantity}
+                      {/* Amazon-style Free Delivery Banner */}
+                      <div className="rounded-lg bg-white p-3.5 shadow-sm border border-slate-200">
+                        {cart.subtotal_usd >= 150 ? (
+                          <div className="flex items-start gap-2 text-xs">
+                            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#067D62] mt-0.5" />
+                            <div>
+                              <span className="font-bold text-[#067D62]">
+                                Your order is eligible for FREE Delivery.
+                              </span>{" "}
+                              <span className="text-[#565959]">
+                                Choose this option at checkout.
                               </span>
-                              <button
-                                onClick={() => handleUpdateQty(item.id, item.quantity + 1)}
-                                className="h-7 w-7 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700"
-                              >
-                                +
-                              </button>
-                              <button
-                                onClick={() => handleRemoveCart(item.id)}
-                                className="ml-1 text-slate-400 hover:text-rose-600"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </button>
                             </div>
                           </div>
-                        ))}
+                        ) : (
+                          <div className="space-y-1.5 text-xs">
+                            <div className="text-[#0F1111]">
+                              Add{" "}
+                              <span className="font-bold text-[#B12704]">
+                                {formatINR(150 - cart.subtotal_usd)}
+                              </span>{" "}
+                              of eligible items to your order for{" "}
+                              <span className="font-bold text-[#067D62]">FREE Delivery</span>.
+                            </div>
+                            <div className="h-2 w-full rounded-full bg-slate-200 overflow-hidden">
+                              <div
+                                className="h-full bg-[#067D62] rounded-full transition-all"
+                                style={{ width: `${Math.min(100, (cart.subtotal_usd / 150) * 100)}%` }}
+                              />
+                            </div>
+                          </div>
+                        )}
                       </div>
 
-                      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2 text-xs">
-                        <div className="flex justify-between text-slate-600">
-                          <span>Subtotal</span>
-                          <span className="font-mono font-semibold text-slate-900">
-                            ${cart.subtotal_usd.toFixed(2)}
-                          </span>
+                      {/* Amazon-style Cart Items Card */}
+                      <div className="rounded-lg bg-white shadow-sm border border-slate-200 px-4 pt-3 pb-2">
+                        <div className="flex items-center justify-between border-b border-slate-200 pb-2 text-xs text-[#565959]">
+                          <span>{cart.item_count} {cart.item_count === 1 ? "item" : "items"} in basket</span>
+                          <span>Price</span>
                         </div>
-                        <div className="flex justify-between text-slate-600">
-                          <span>Shipping (free over $150)</span>
-                          <span className="font-mono font-semibold text-slate-900">
-                            ${cart.shipping_usd.toFixed(2)}
-                          </span>
+
+                        <div className="divide-y divide-slate-200">
+                          {cart.items.map((item) => (
+                            <div key={item.id} className="py-4 flex gap-3.5">
+                              <img
+                                src={item.product.image_url}
+                                alt={item.product.name}
+                                className="h-20 w-20 shrink-0 rounded-md border border-slate-200 object-cover bg-slate-50"
+                              />
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-start justify-between gap-2">
+                                  <h3 className="text-sm font-semibold text-[#0F1111] leading-snug line-clamp-2">
+                                    {item.product.name}
+                                  </h3>
+                                  <div className="shrink-0 text-right">
+                                    <div className="text-sm font-bold text-[#0F1111] tabular-nums">
+                                      {formatINR(item.product.price_usd * item.quantity)}
+                                    </div>
+                                    {item.quantity > 1 && (
+                                      <div className="text-[10px] text-[#565959] tabular-nums">
+                                        {formatINR(item.product.price_usd)} each
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+
+                                <div className="mt-1 space-y-0.5 text-[11px]">
+                                  <div className="font-semibold text-[#007600]">In stock</div>
+                                  <div className="text-[#565959]">
+                                    Eligible for FREE Shipping
+                                  </div>
+                                  <div className="inline-flex items-center gap-1 rounded bg-[#232F3E] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                                    <span>SmartCart</span>
+                                    <span className="text-[#FF9900]">Fulfilled</span>
+                                  </div>
+                                </div>
+
+                                <div className="mt-2.5 flex items-center gap-3 flex-wrap">
+                                  <div className="inline-flex items-center rounded-full border-2 border-[#FCD200] bg-[#F0F2F2] px-1 py-0.5 shadow-sm">
+                                    <button
+                                      onClick={() => handleUpdateQty(item.id, item.quantity - 1)}
+                                      className="h-6 w-6 rounded-full hover:bg-white text-sm font-bold text-[#0F1111] flex items-center justify-center"
+                                      aria-label="Decrease quantity"
+                                    >
+                                      {item.quantity === 1 ? (
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                      ) : (
+                                        "−"
+                                      )}
+                                    </button>
+                                    <span className="w-7 text-center text-xs font-bold text-[#0F1111] tabular-nums">
+                                      {item.quantity}
+                                    </span>
+                                    <button
+                                      onClick={() => handleUpdateQty(item.id, item.quantity + 1)}
+                                      className="h-6 w-6 rounded-full hover:bg-white text-sm font-bold text-[#0F1111] flex items-center justify-center"
+                                      aria-label="Increase quantity"
+                                    >
+                                      +
+                                    </button>
+                                  </div>
+
+                                  <span className="text-slate-300">|</span>
+
+                                  <button
+                                    onClick={() => handleRemoveCart(item.id)}
+                                    className="text-xs font-medium text-[#007185] hover:text-[#C7511F] hover:underline"
+                                  >
+                                    Delete
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
                         </div>
-                        <div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-bold text-slate-900">
-                          <span>Total</span>
-                          <span className="font-mono text-indigo-600">
-                            ${cart.total_usd.toFixed(2)}
+
+                        <div className="border-t border-slate-200 pt-3 pb-1 text-right text-sm text-[#0F1111]">
+                          Subtotal ({cart.item_count} {cart.item_count === 1 ? "item" : "items"}):{" "}
+                          <span className="text-base font-extrabold tabular-nums">
+                            {formatINR(cart.subtotal_usd)}
                           </span>
                         </div>
                       </div>
 
-                      <button
-                        onClick={handleStartCheckout}
-                        className="w-full rounded-xl bg-indigo-600 px-4 py-3 text-xs font-bold text-white hover:bg-indigo-700"
-                      >
-                        Proceed to Checkout
-                      </button>
+                      {/* Amazon-style Buy Box */}
+                      <div className="rounded-lg bg-white p-4 shadow-sm border border-slate-200 space-y-3">
+                        <div className="space-y-1 text-xs">
+                          <div className="flex justify-between text-[#565959]">
+                            <span>Items ({cart.item_count}):</span>
+                            <span className="font-semibold text-[#0F1111] tabular-nums">
+                              {formatINR(cart.subtotal_usd)}
+                            </span>
+                          </div>
+                          <div className="flex justify-between text-[#565959]">
+                            <span>Delivery (free over {formatINR(150)}):</span>
+                            <span className="font-semibold text-[#067D62] tabular-nums">
+                              {cart.shipping_usd === 0 ? "FREE" : formatINR(cart.shipping_usd)}
+                            </span>
+                          </div>
+                          <div className="flex justify-between border-t border-slate-200 pt-2 text-base font-bold text-[#0F1111]">
+                            <span>Order Total:</span>
+                            <span className="text-[#B12704] tabular-nums">
+                              {formatINR(cart.total_usd)}
+                            </span>
+                          </div>
+                        </div>
+
+                        <label className="flex items-center gap-2 text-xs text-[#0F1111] cursor-pointer">
+                          <input type="checkbox" className="rounded border-slate-300" />
+                          <span>This order contains a gift</span>
+                        </label>
+
+                        <button
+                          onClick={handleStartCheckout}
+                          className="w-full rounded-full bg-[#FFD814] hover:bg-[#F7CA00] border border-[#FCD200] px-4 py-2.5 text-sm font-semibold text-[#0F1111] shadow-sm transition"
+                        >
+                          Proceed to Buy
+                        </button>
+                      </div>
                     </>
                   )}
                 </>
@@ -784,8 +882,8 @@ export const SmartCartStorePage: React.FC<SmartCartStorePageProps> = ({
                             <div className="text-xs font-bold text-slate-900 truncate">
                               {w.product.name}
                             </div>
-                            <div className="text-xs font-mono text-indigo-600">
-                              ${w.product.price_usd.toFixed(2)}
+                            <div className="text-xs font-semibold text-[#B12704]">
+                              {formatINR(w.product.price_usd)}
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
@@ -819,8 +917,8 @@ export const SmartCartStorePage: React.FC<SmartCartStorePageProps> = ({
                       </h3>
                       <p className="text-xs text-slate-600">
                         Total charged:{" "}
-                        <span className="font-mono font-bold text-emerald-700">
-                          ${confirmedOrder.total_usd.toFixed(2)}
+                        <span className="font-bold text-emerald-700">
+                          {formatINR(confirmedOrder.total_usd)}
                         </span>
                       </p>
                       <button
@@ -900,28 +998,28 @@ export const SmartCartStorePage: React.FC<SmartCartStorePageProps> = ({
                       <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-1.5">
                         <div className="flex justify-between text-slate-600">
                           <span>Subtotal</span>
-                          <span className="font-mono font-semibold text-slate-900">
-                            ${cart.subtotal_usd.toFixed(2)}
+                          <span className="font-semibold text-slate-900 tabular-nums">
+                            {formatINR(cart.subtotal_usd)}
                           </span>
                         </div>
                         {promoPreview && promoPreview.discount_usd > 0 && (
                           <div className="flex justify-between text-emerald-600 font-semibold">
                             <span>Promo ({promoPreview.promo_applied})</span>
-                            <span className="font-mono">
-                              -${promoPreview.discount_usd.toFixed(2)}
+                            <span className="tabular-nums">
+                              -{formatINR(promoPreview.discount_usd)}
                             </span>
                           </div>
                         )}
                         <div className="flex justify-between text-slate-600">
-                          <span>Shipping</span>
-                          <span className="font-mono font-semibold text-slate-900">
-                            ${cart.shipping_usd.toFixed(2)}
+                          <span>Delivery</span>
+                          <span className="font-semibold text-[#067D62] tabular-nums">
+                            {cart.shipping_usd === 0 ? "FREE" : formatINR(cart.shipping_usd)}
                           </span>
                         </div>
                         <div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-bold text-slate-900">
-                          <span>Total Payable</span>
-                          <span className="font-mono text-indigo-600">
-                            ${(promoPreview?.total_usd ?? cart.total_usd).toFixed(2)}
+                          <span>Order Total</span>
+                          <span className="text-[#B12704] tabular-nums">
+                            {formatINR(promoPreview?.total_usd ?? cart.total_usd)}
                           </span>
                         </div>
                       </div>
@@ -965,8 +1063,8 @@ export const SmartCartStorePage: React.FC<SmartCartStorePageProps> = ({
                           </div>
                           <div className="flex justify-between pt-2 border-t border-slate-200 text-slate-500">
                             <span>{new Date(ord.created_at).toLocaleString()}</span>
-                            <span className="font-mono font-bold text-slate-900">
-                              ${ord.total_usd.toFixed(2)}
+                            <span className="font-bold text-[#B12704] tabular-nums">
+                              {formatINR(ord.total_usd)}
                             </span>
                           </div>
                         </div>
