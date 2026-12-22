@@ -63,6 +63,19 @@ def _evaluate_tier(
         cost_per_gb_second=gb_rate,
         cost_per_million_invocations=inv_rate,
     )["estimated_execution_cost_usd"]
+    monthly_scale = (30 * 24 * 3600) / max(1, window_sec)
+    estimated_monthly_cost_usd = round(est_cost * monthly_scale, 2)
+
+    # Cold-start risk rises with burst headroom and over-provisioning unused containers
+    burst_delta = max(0, peak_needed - steady_needed)
+    overprovision_penalty = 12.0 if limit > steady_needed * 2 else (6.0 if limit > peak_needed else 3.0)
+    cold_start_risk_pct = round(min(95.0, max(2.0, (burst_delta / max(1, limit)) * 100.0 + overprovision_penalty)), 1)
+
+    # Composite 0-100 efficiency score balancing throttling, latency, and downstream pressure
+    throttle_penalty = min(50.0, throttle_pct * 1.4)
+    latency_penalty = min(25.0, max(0.0, (p95_lat - effective_ms) / max(1.0, effective_ms)) * 22.0)
+    pressure_penalty = max(0.0, downstream_pressure - 40.0) * 0.45
+    efficiency_score = round(max(0.0, min(100.0, 100.0 - throttle_penalty - latency_penalty - pressure_penalty)), 1)
 
     if throttle_pct > 10.0:
         explanation = (
@@ -89,11 +102,15 @@ def _evaluate_tier(
         "throttled_requests": throttled,
         "throttle_rate_pct": throttle_pct,
         "throughput_rps": effective_rps,
+        "max_safe_rps": round(max_capacity_rps, 2),
         "avg_latency_ms": avg_lat,
         "p95_latency_ms": p95_lat,
+        "cold_start_risk_pct": cold_start_risk_pct,
+        "efficiency_score": efficiency_score,
         "downstream_pressure_score": downstream_pressure,
         "downstream_pressure_level": pressure_level,
         "estimated_cost_usd": est_cost,
+        "estimated_monthly_cost_usd": estimated_monthly_cost_usd,
         "explanation": explanation,
     }
 

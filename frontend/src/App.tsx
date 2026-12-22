@@ -21,6 +21,7 @@ import type {
   AppSettings,
   OverviewData,
   PageId,
+  RealWorkloadProfile,
   SimulationRun,
   StoreUser,
 } from "./types";
@@ -44,6 +45,7 @@ export const App: React.FC = () => {
   const [adminAuthErr, setAdminAuthErr] = useState<string | null>(null);
 
   const [overview, setOverview] = useState<OverviewData | null>(null);
+  const [concurrencyPreset, setConcurrencyPreset] = useState<RealWorkloadProfile | null>(null);
   const [runs, setRuns] = useState<SimulationRun[]>([]);
   const [selectedSimId, setSelectedSimId] = useState<number | null>(null);
   const [settings, setSettings] = useState<AppSettings | null>(null);
@@ -241,13 +243,18 @@ export const App: React.FC = () => {
               {activePage === "request-history" && <RequestHistoryPage />}
               {activePage === "bottleneck-detection" && (
                 <BottleneckDetectionPage
-                  onSendToConcurrency={() => setActivePage("concurrency")}
+                  onSendToConcurrency={(profile) => {
+                    if (profile) setConcurrencyPreset(profile);
+                    setActivePage("concurrency");
+                  }}
                 />
               )}
               {activePage === "performance" && (
                 <PerformancePage selectedSimId={runs[0]?.id ?? selectedSimId} />
               )}
-              {activePage === "concurrency" && <ConcurrencyPage />}
+              {activePage === "concurrency" && (
+                <ConcurrencyPage initialProfile={concurrencyPreset} />
+              )}
               {activePage === "queue" && <QueueAnalysisPage />}
               {activePage === "experiments" && <ExperimentsPage />}
               {activePage === "cost" && <CostOptimizationPage settings={settings} />}

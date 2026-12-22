@@ -136,11 +136,15 @@ export interface ConcurrencyTierResult {
   throttled_requests: number;
   throttle_rate_pct: number;
   throughput_rps: number;
+  max_safe_rps?: number;
   avg_latency_ms: number;
   p95_latency_ms: number;
+  cold_start_risk_pct?: number;
+  efficiency_score?: number;
   downstream_pressure_score: number;
   downstream_pressure_level: string;
   estimated_cost_usd: number;
+  estimated_monthly_cost_usd?: number;
   explanation: string;
 }
 

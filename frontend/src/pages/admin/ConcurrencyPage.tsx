@@ -13,9 +13,14 @@ import {
 import { api } from "../../services/api";
 import { ChartCard } from "../../components/common/ChartCard";
 import { StatusBadge } from "../../components/common/StatusBadge";
-import type { ConcurrencyAnalysis } from "../../types";
+import { formatCurrency, formatINR } from "../../utils/formatters";
+import type { ConcurrencyAnalysis, RealWorkloadProfile } from "../../types";
 
-export const ConcurrencyPage: React.FC = () => {
+interface ConcurrencyPageProps {
+  initialProfile?: RealWorkloadProfile | null;
+}
+
+export const ConcurrencyPage: React.FC<ConcurrencyPageProps> = ({ initialProfile }) => {
   const [form, setForm] = useState({
     workload_name: "API Burst Stress Test",
     requests_per_second: 140,
@@ -25,6 +30,7 @@ export const ConcurrencyPage: React.FC = () => {
     medium_limit: 35,
     high_limit: 95,
   });
+  const [telemetryNote, setTelemetryNote] = useState<string | null>(null);
 
   const [analysis, setAnalysis] = useState<ConcurrencyAnalysis | null>(null);
   const [history, setHistory] = useState<ConcurrencyAnalysis[]>([]);
@@ -39,6 +45,21 @@ export const ConcurrencyPage: React.FC = () => {
   useEffect(() => {
     loadHistory();
   }, []);
+
+  useEffect(() => {
+    if (initialProfile) {
+      setForm((prev) => ({
+        ...prev,
+        workload_name: `SmartCart Live Traffic (${initialProfile.total_recorded_requests} reqs)`,
+        requests_per_second: initialProfile.suggested_simulator_config.requests_per_second,
+        base_processing_ms: initialProfile.suggested_simulator_config.base_processing_ms,
+        memory_mb: initialProfile.suggested_simulator_config.memory_mb,
+      }));
+      setTelemetryNote(
+        `Loaded live traffic profile from Bottleneck Detection (${initialProfile.total_recorded_requests} recorded requests). Click Run Concurrency Analysis to compare tiers.`
+      );
+    }
+  }, [initialProfile]);
 
   const handleRun = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,8 +107,11 @@ export const ConcurrencyPage: React.FC = () => {
                     base_processing_ms: wp.suggested_simulator_config.base_processing_ms,
                     memory_mb: wp.suggested_simulator_config.memory_mb,
                   }));
+                  setTelemetryNote(
+                    `Synced ${wp.total_recorded_requests} live requests (${wp.suggested_simulator_config.requests_per_second} RPS, ${wp.suggested_simulator_config.base_processing_ms} ms avg).`
+                  );
                 } catch {
-                  // ignore if unauthenticated
+                  setTelemetryNote("Sign in as Admin to load live SmartCart telemetry.");
                 }
               }}
               className="rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/20"
@@ -95,6 +119,12 @@ export const ConcurrencyPage: React.FC = () => {
               Load SmartCart Telemetry
             </button>
           </div>
+
+          {telemetryNote && (
+            <div className="rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 py-2 text-[11px] text-cyan-200">
+              {telemetryNote}
+            </div>
+          )}
 
           <div>
             <label className="block text-xs font-medium text-slate-300 mb-1">Workload Name</label>
@@ -254,6 +284,41 @@ export const ConcurrencyPage: React.FC = () => {
                           {t.p95_latency_ms} ms
                         </div>
                       </div>
+                      {t.max_safe_rps !== undefined && (
+                        <div className="rounded bg-[#081228] p-2">
+                          <div className="text-slate-400">Max Safe RPS</div>
+                          <div className="font-mono font-semibold text-indigo-300">
+                            {t.max_safe_rps} RPS
+                          </div>
+                        </div>
+                      )}
+                      {t.cold_start_risk_pct !== undefined && (
+                        <div className="rounded bg-[#081228] p-2">
+                          <div className="text-slate-400">Cold-Start Risk</div>
+                          <div className="font-mono font-semibold text-amber-200">
+                            {t.cold_start_risk_pct}%
+                          </div>
+                        </div>
+                      )}
+                      {t.efficiency_score !== undefined && (
+                        <div className="rounded bg-[#081228] p-2">
+                          <div className="text-slate-400">Efficiency Score</div>
+                          <div className="font-mono font-semibold text-emerald-300">
+                            {t.efficiency_score}/100
+                          </div>
+                        </div>
+                      )}
+                      {t.estimated_monthly_cost_usd !== undefined && (
+                        <div className="rounded bg-[#081228] p-2">
+                          <div className="text-slate-400">Est. Monthly Cost</div>
+                          <div className="font-mono font-semibold text-white">
+                            {formatINR(t.estimated_monthly_cost_usd)}{" "}
+                            <span className="text-[10px] text-slate-400">
+                              ({formatCurrency(t.estimated_monthly_cost_usd)})
+                            </span>
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     <div>

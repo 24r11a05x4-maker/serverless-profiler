@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { AlertCircle, ArrowRight, CheckCircle2, Play, Radar, ShieldAlert } from "lucide-react";
+import { AlertCircle, ArrowRight, CheckCircle2, Play, Radar, RefreshCw, ShieldAlert } from "lucide-react";
 import { api } from "../../services/api";
 import { StatusBadge } from "../../components/common/StatusBadge";
 import type { BottleneckDetectionResponse, RealWorkloadProfile } from "../../types";
 
 interface BottleneckDetectionPageProps {
-  onSendToConcurrency?: () => void;
+  onSendToConcurrency?: (profile?: RealWorkloadProfile) => void;
 }
 
 export const BottleneckDetectionPage: React.FC<BottleneckDetectionPageProps> = ({
@@ -50,16 +50,57 @@ export const BottleneckDetectionPage: React.FC<BottleneckDetectionPageProps> = (
           </div>
         </div>
 
-        {profile && profile.total_recorded_requests > 0 && onSendToConcurrency && (
+        <div className="flex items-center gap-2">
           <button
-            onClick={onSendToConcurrency}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 px-3.5 py-2 text-xs font-semibold text-white shadow-lg shadow-cyan-500/20"
+            onClick={load}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/70 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800 disabled:opacity-50"
           >
-            <Play className="h-3.5 w-3.5" />
-            <span>Analyze in Concurrency Analyzer</span>
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            <span>Re-Scan</span>
           </button>
-        )}
+
+          {profile && profile.total_recorded_requests > 0 && onSendToConcurrency && (
+            <button
+              onClick={() => onSendToConcurrency(profile)}
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 px-3.5 py-2 text-xs font-semibold text-white shadow-lg shadow-cyan-500/20"
+            >
+              <Play className="h-3.5 w-3.5" />
+              <span>Analyze in Concurrency Analyzer</span>
+            </button>
+          )}
+        </div>
       </div>
+
+      {/* Severity Summary Strip */}
+      {data && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="enterprise-card rounded-xl p-3.5">
+            <div className="text-[11px] text-slate-400">Analyzed Requests</div>
+            <div className="mt-1 font-mono text-xl font-bold text-white">
+              {data.total_analyzed_requests}
+            </div>
+          </div>
+          <div className="enterprise-card rounded-xl p-3.5 border border-rose-500/25">
+            <div className="text-[11px] text-rose-300">Critical Findings</div>
+            <div className="mt-1 font-mono text-xl font-bold text-rose-300">
+              {data.recommendations.filter((r) => r.severity.toLowerCase() === "critical").length}
+            </div>
+          </div>
+          <div className="enterprise-card rounded-xl p-3.5 border border-amber-500/25">
+            <div className="text-[11px] text-amber-300">High / Warning</div>
+            <div className="mt-1 font-mono text-xl font-bold text-amber-300">
+              {data.recommendations.filter((r) => ["high", "warning", "medium"].includes(r.severity.toLowerCase())).length}
+            </div>
+          </div>
+          <div className="enterprise-card rounded-xl p-3.5 border border-emerald-500/25">
+            <div className="text-[11px] text-emerald-300">Status</div>
+            <div className="mt-1 text-sm font-bold text-emerald-300">
+              {data.recommendations.length === 0 ? "All Healthy" : `${data.recommendations.length} Flagged`}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Category Counts Derived from Real Traffic */}
       {profile && profile.category_counts.length > 0 && (
