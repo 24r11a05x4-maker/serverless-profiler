@@ -10,8 +10,10 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.api.dependencies.auth import get_optional_user
+from app.core.config import get_env_settings
 from app.database import get_db
 from app.models import CartItem, Order, OrderItem, Product, StoreUser, WishlistItem
+from app.services.amazon_paapi import is_paapi_configured, search_amazon_products
 
 router = APIRouter(prefix="/api/store", tags=["SmartCart Store"])
 
@@ -154,6 +156,33 @@ def list_products(
 
     products = query.all()
     return {"total": len(products), "items": [_serialize_product(p) for p in products]}
+
+
+@router.get("/amazon-status")
+def amazon_paapi_status():
+    """Report whether Amazon PA-API 5.0 credentials are configured (never exposes secrets)."""
+    env = get_env_settings()
+    return {
+        "configured": is_paapi_configured(env),
+        "marketplace": env.amazon_paapi_marketplace,
+        "host": env.amazon_paapi_host,
+        "region": env.amazon_paapi_region,
+    }
+
+
+@router.get("/amazon-search")
+def amazon_product_search(
+    keywords: str = Query(min_length=2, max_length=120),
+    limit: int = Query(default=10, ge=1, le=10),
+):
+    """Search live products from Amazon India via Product Advertising API (PA-API 5.0)."""
+    env = get_env_settings()
+    try:
+        return search_amazon_products(env, keywords=keywords, item_count=limit)
+    except ValueError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
 @router.get("/products/{product_id}")

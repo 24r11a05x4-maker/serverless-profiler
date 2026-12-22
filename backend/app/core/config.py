@@ -28,6 +28,14 @@ class Settings(BaseSettings):
     aws_cloudwatch_log_group: str = ""
     aws_fallback_to_local: bool = True
 
+    # Optional Amazon Product Advertising API (PA-API 5.0) settings for amazon.in
+    amazon_paapi_access_key: str = ""
+    amazon_paapi_secret_key: str = ""
+    amazon_paapi_partner_tag: str = ""
+    amazon_paapi_host: str = "webservices.amazon.in"
+    amazon_paapi_region: str = "eu-west-1"
+    amazon_paapi_marketplace: str = "www.amazon.in"
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     @property
