@@ -115,10 +115,9 @@ class ProviderRegistry:
 
 
 def get_provider_registry(mode: str = "local") -> ProviderRegistry:
-    """Return active provider implementations. AWS providers will plug in here in Phase 3."""
-    if mode != "local":
-        raise ValueError(f"Provider mode '{mode}' is not enabled yet. Use 'local'.")
-    return ProviderRegistry(
+    """Return active provider implementations ('local' or 'aws')."""
+    normalized_mode = (mode or "local").lower()
+    local_registry = ProviderRegistry(
         mode="local",
         workload=LocalWorkloadDataProvider(),
         metrics=LocalMetricsDataProvider(),
@@ -128,3 +127,33 @@ def get_provider_registry(mode: str = "local") -> ProviderRegistry:
         telemetry=LocalRequestTelemetryProvider(),
         iam=LocalIAMAccessProvider(),
     )
+
+    if normalized_mode == "local":
+        return local_registry
+
+    if normalized_mode == "aws":
+        from app.core.config import get_env_settings
+
+        from .aws_providers import (
+            AWSExperimentStorageProvider,
+            AWSIAMAccessProvider,
+            AWSMetricsDataProvider,
+            AWSNotificationProvider,
+            AWSQueueProvider,
+            AWSRequestTelemetryProvider,
+            AWSWorkloadDataProvider,
+        )
+
+        settings = get_env_settings()
+        return ProviderRegistry(
+            mode="aws",
+            workload=AWSWorkloadDataProvider(settings, local_registry.workload),
+            metrics=AWSMetricsDataProvider(settings, local_registry.metrics),
+            queue=AWSQueueProvider(settings, local_registry.queue),
+            experiments=AWSExperimentStorageProvider(settings, local_registry.experiments),
+            notifications=AWSNotificationProvider(settings, local_registry.notifications),
+            telemetry=AWSRequestTelemetryProvider(settings, local_registry.telemetry),
+            iam=AWSIAMAccessProvider(settings, local_registry.iam),
+        )
+
+    raise ValueError(f"Unsupported provider mode '{mode}'. Use 'local' or 'aws'.")

@@ -18,6 +18,16 @@ class Settings(BaseSettings):
     auth_secret: str = "smartcart-local-dev-secret-change-in-prod"
     telemetry_salt: str = "smartcart-privacy-salt-v1"
 
+    # Optional AWS integration settings (used when PROVIDER_MODE=aws)
+    aws_region: str = "ap-south-1"
+    aws_lambda_function_name: str = ""
+    aws_sqs_queue_url: str = ""
+    aws_dynamodb_experiments_table: str = ""
+    aws_sns_alert_topic_arn: str = ""
+    aws_cloudwatch_namespace: str = "ServerlessPulse"
+    aws_cloudwatch_log_group: str = ""
+    aws_fallback_to_local: bool = True
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     @property
