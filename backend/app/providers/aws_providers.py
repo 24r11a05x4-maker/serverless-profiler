@@ -129,18 +129,27 @@ class AWSMetricsDataProvider(MetricsDataProvider):
 
         try:
             cw = _get_boto3_client("cloudwatch", self._settings.aws_region)
+            metric_specs = (
+                ("avg_latency_ms", "Milliseconds"),
+                ("p95_latency_ms", "Milliseconds"),
+                ("p99_latency_ms", "Milliseconds"),
+                ("error_rate_pct", "Percent"),
+                ("total_requests", "Count"),
+                ("cold_start_rate_pct", "Percent"),
+                ("estimated_cost_usd", "None"),
+            )
+            now = datetime.now(timezone.utc)
             metric_data = []
-            for key in ("avg_latency_ms", "p95_latency_ms", "p99_latency_ms", "error_rate_pct"):
+            for key, unit in metric_specs:
                 value = summary.get(key)
                 if isinstance(value, (int, float)):
-                    unit = "Percent" if key.endswith("_pct") else "Milliseconds"
                     metric_data.append(
                         {
                             "MetricName": key,
                             "Value": float(value),
                             "Unit": unit,
                             "Dimensions": [{"Name": "Source", "Value": source}],
-                            "Timestamp": datetime.now(timezone.utc),
+                            "Timestamp": now,
                         }
                     )
             if metric_data:
