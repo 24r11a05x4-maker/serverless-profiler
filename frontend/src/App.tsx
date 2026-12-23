@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Lock, ShieldCheck } from "lucide-react";
+import { Lock } from "lucide-react";
 import { api, getStoredToken, setStoredToken } from "./services/api";
+import { LoginGate } from "./components/auth/LoginGate";
 import { Header } from "./components/layout/Header";
 import { Sidebar } from "./components/layout/Sidebar";
 import { AlertsLogsPage } from "./pages/admin/AlertsLogsPage";
@@ -40,7 +41,8 @@ export const App: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const [currentUser, setCurrentUser] = useState<StoreUser | null>(null);
-  const [adminEmail, setAdminEmail] = useState("admin@smartcart.local");
+  const [authChecked, setAuthChecked] = useState(false);
+  const [adminEmail, setAdminEmail] = useState("");
   const [adminPassword, setAdminPassword] = useState("");
   const [adminAuthErr, setAdminAuthErr] = useState<string | null>(null);
 
@@ -81,15 +83,21 @@ export const App: React.FC = () => {
   }, [selectedSimId]);
 
   useEffect(() => {
-    loadCoreData();
     if (getStoredToken()) {
       api
         .getMe()
-        .then(setCurrentUser)
+        .then((user) => {
+          setCurrentUser(user);
+          loadCoreData();
+        })
         .catch(() => {
           setStoredToken(null);
           setCurrentUser(null);
-        });
+        })
+        .finally(() => setAuthChecked(true));
+    } else {
+      setLoading(false);
+      setAuthChecked(true);
     }
   }, []);
 
@@ -111,7 +119,27 @@ export const App: React.FC = () => {
   const handleLogout = () => {
     setStoredToken(null);
     setCurrentUser(null);
+    setWorkspaceMode("store");
   };
+
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen admin-shell-bg flex items-center justify-center text-xs text-slate-300">
+        Verifying session...
+      </div>
+    );
+  }
+
+  if (!currentUser) {
+    return (
+      <LoginGate
+        onAuthenticated={(user) => {
+          setCurrentUser(user);
+          loadCoreData();
+        }}
+      />
+    );
+  }
 
   if (workspaceMode === "store") {
     return (
@@ -127,7 +155,7 @@ export const App: React.FC = () => {
   }
 
   const isAdmin = currentUser?.role === "admin";
-  const needsAdminGate = ADMIN_PROTECTED_PAGES.has(activePage) && !isAdmin;
+  const needsAdminGate = !isAdmin || (ADMIN_PROTECTED_PAGES.has(activePage) && !isAdmin);
 
   return (
     <div className="admin-shell-bg flex min-h-screen text-slate-100">
@@ -212,20 +240,9 @@ export const App: React.FC = () => {
                   type="submit"
                   className="w-full rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 px-4 py-2.5 font-semibold text-white"
                 >
-                  Sign In to Monitoring Dashboard
+                  Sign In to Admin Profiler
                 </button>
               </form>
-
-              <div className="border-t border-white/10 pt-3">
-                <button
-                  type="button"
-                  onClick={() => handleAdminLogin("admin@smartcart.local", "AdminPulse123!")}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/20"
-                >
-                  <ShieldCheck className="h-4 w-4" />
-                  <span>Quick Demo Admin Sign-In (admin@smartcart.local)</span>
-                </button>
-              </div>
             </div>
           ) : (
             <>
