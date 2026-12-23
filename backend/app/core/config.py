@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     aws_lambda_function_name: str = ""
     aws_sqs_queue_url: str = ""
     aws_dynamodb_experiments_table: str = ""
+    aws_dynamodb_users_table: str = ""
     aws_sns_alert_topic_arn: str = ""
     aws_cloudwatch_namespace: str = "ServerlessPulse"
     aws_cloudwatch_log_group: str = ""

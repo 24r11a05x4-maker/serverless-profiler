@@ -375,23 +375,25 @@ SMARTCART_PRODUCTS = [
 
 
 def seed_smartcart_data(db: Session) -> None:
-    if db.query(StoreUser).count() == 0:
-        db.add_all(
-            [
-                StoreUser(
-                    email="customer@smartcart.local",
-                    full_name="Maya Patel",
-                    password_hash=hash_password("SmartCart123!"),
-                    role="customer",
-                ),
-                StoreUser(
-                    email="admin@smartcart.local",
-                    full_name="SmartCart Platform Admin",
-                    password_hash=hash_password("AdminPulse123!"),
-                    role="admin",
-                ),
-            ]
+    default_users = [
+        ("customer@smartcart.local", "Maya Patel", "SmartCart123!", "customer"),
+        ("admin@smartcart.local", "SmartCart Platform Admin", "AdminPulse123!", "admin"),
+        ("customersc@gmail.com", "SmartCart Customer", "SmartCart123!", "customer"),
+        ("adminsc@gmail.com", "SmartCart Admin", "AdminPulse123!", "admin"),
+    ]
+    existing_emails = {row[0] for row in db.query(StoreUser.email).all()}
+    new_users = [
+        StoreUser(
+            email=email,
+            full_name=name,
+            password_hash=hash_password(pwd),
+            role=role,
         )
+        for email, name, pwd, role in default_users
+        if email not in existing_emails
+    ]
+    if new_users:
+        db.add_all(new_users)
         db.commit()
 
     existing_skus = {row[0] for row in db.query(Product.sku).all()}
